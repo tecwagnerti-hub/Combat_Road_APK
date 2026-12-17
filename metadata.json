@@ -1,0 +1,8 @@
+{
+  "name": "Combat Road",
+  "description": "Jogo de corrida arcade 3D nativo em OpenGL ES 3.0 para 12 pilotos com câmera dinâmica estilo Blur, combate com power-ups táticos, carreira, torneio e racha brasileiro.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

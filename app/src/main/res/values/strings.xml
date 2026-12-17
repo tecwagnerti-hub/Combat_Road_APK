@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Combat Road</string>
+    <string name="title_press_start">JOGAR</string>
+    <string name="title_subtitle">ARCADE COMBAT RACING</string>
+    <string name="mode_hub_title">ESCOLHA O MODO DE CORRIDA</string>
+    <string name="mode_quick">CORRIDA RÁPIDA</string>
+    <string name="mode_career">CARREIRA MUNDIAL</string>
+    <string name="mode_street">RACHA DE RUA</string>
+    <string name="mode_split">TELA DIVIDIDA</string>
+    <string name="mode_records">RECORDES</string>
+    <string name="back_label">VOLTAR</string>
+    <string name="next_label">AVANÇAR</string>
+    <string name="start_race_label">LARGAR AGORA</string>
+    <string name="pause_title">PAUSADO</string>
+    <string name="resume_label">CONTINUAR</string>
+    <string name="restart_label">REINICIAR</string>
+    <string name="menu_label">MENU PRINCIPAL</string>
+    <string name="camera_label">Câmera</string>
+    <string name="mute_audio_label">Alternar áudio</string>
+    <string name="mute_music_label">Alternar música</string>
+    <string name="mirror_label">Espelho retrovisor</string>
+    <string name="cd_car_icon">Ícone do carro</string>
+    <string name="cd_track_icon">Ícone da pista</string>
+    <string name="cd_powerup_icon">Power-up</string>
+    <string name="cd_fire_button">Disparar power-up</string>
+    <string name="cd_cycle_button">Trocar slot de power-up</string>
+    <string name="cd_brake_button">Freio</string>
+    <string name="cd_drift_button">Drift</string>
+    <string name="cd_gas_button">Acelerador</string>
+</resources>
