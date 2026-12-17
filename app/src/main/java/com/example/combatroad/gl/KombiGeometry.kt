@@ -84,10 +84,16 @@ object KombiGeometry {
 
         val c = CarMeshCollector(bodyParts, trimParts, headParts, tailParts, chromeParts, amberParts, p, darkTrim, chrome)
 
-        // 1. Dark Underbody Tub + Front/Rear Bulkheads + 4 Wheelhouse Liners
-        c.addTrim(MeshBuilder.createBox(1.62f, 0.62f, 4.08f), wheelWellDark, ty = 0.52f, tz = 0.0f)
-        c.addTrim(MeshBuilder.createBox(1.64f, 0.56f, 0.14f), wheelWellDark, ty = 0.54f, tz = 1.98f)
-        c.addTrim(MeshBuilder.createBox(1.64f, 0.56f, 0.14f), wheelWellDark, ty = 0.54f, tz = -1.98f)
+        // 1. Dark Inset Underbody Tub + 4 Wheelhouse Liners (zero corner protrusion through curved nose)
+        c.addTrim(
+            MeshBuilder.createSlopedUnderbodyTub(
+                width = 1.54f, yBottom = 0.27f,
+                zRear = -1.92f, yRearTop = 0.89f, zRearTop = -1.78f,
+                yBeltMid = 0.90f, zCowl = 1.70f, yCowlTop = 0.90f,
+                zFront = 1.92f, yFrontTop = 0.88f, topTaperX = 0.10f
+            ),
+            wheelWellDark
+        )
         for (side in floatArrayOf(-1f, 1f)) {
             for (wz in floatArrayOf(FRONT_AXLE_Z, REAR_AXLE_Z)) {
                 c.addTrim(

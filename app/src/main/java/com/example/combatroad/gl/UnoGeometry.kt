@@ -54,10 +54,16 @@ object UnoGeometry {
 
         val c = CarMeshCollector(bodyParts, trimParts, headParts, tailParts, chromeParts, amberParts, p, darkTrim, chrome)
 
-        // 1. Inner dark underbody floor + closed cylindrical wheelhouse liners + front/rear bulkheads (zero see-through gaps)
-        c.addTrim(MeshBuilder.createBox(1.50f, 0.52f, 3.70f), wheelWellDark, ty = 0.48f, tz = 0.0f)
-        c.addTrim(MeshBuilder.createBox(1.44f, 0.44f, 0.12f), wheelWellDark, ty = 0.48f, tz = 1.80f)
-        c.addTrim(MeshBuilder.createBox(1.44f, 0.46f, 0.12f), wheelWellDark, ty = 0.52f, tz = -1.78f)
+        // 1. Sloped Underbody Tub + Closed Cylindrical Wheelhouse Liners (zero protruding black slabs)
+        c.addTrim(
+            MeshBuilder.createSlopedUnderbodyTub(
+                width = 1.44f, yBottom = 0.28f,
+                zRear = -1.75f, yRearTop = 0.80f, zRearTop = -1.55f,
+                yBeltMid = 0.80f, zCowl = 0.68f, yCowlTop = 0.79f,
+                zFront = 1.76f, yFrontTop = 0.61f, topTaperX = 0.14f
+            ),
+            wheelWellDark
+        )
         for (side in floatArrayOf(-1f, 1f)) {
             for (wz in floatArrayOf(FRONT_AXLE_Z, REAR_AXLE_Z)) {
                 c.addTrim(

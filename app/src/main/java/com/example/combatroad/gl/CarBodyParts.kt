@@ -298,7 +298,8 @@ object CarBodyParts {
         tailParts: MutableList<MeshData>,
         chromeParts: MutableList<MeshData> = mutableListOf(),
         amberParts: MutableList<MeshData> = mutableListOf(),
-        extraDecals: MutableList<Pair<Int, MeshData>> = mutableListOf()
+        extraDecals: MutableList<Pair<Int, MeshData>> = mutableListOf(),
+        tintedGlassParts: MutableList<MeshData> = mutableListOf()
     ): CarBlueprint {
         val p = spec.primaryHex
         val s = spec.secondaryHex
@@ -361,45 +362,41 @@ object CarBodyParts {
             roofCapCol: Int = p,
             pillarCol: Int = p
         ) {
-            val taperX = (widthTop / widthBot).coerceIn(0.65f, 0.96f)
-            val taperZ = (lenTop / lenBot).coerceIn(0.62f, 0.96f)
-            // Recessed glass block
-            addTrim(MeshBuilder.createTaperedBox(widthBot, height, lenBot, taperX, taperZ), glass, ty = centerY, tz = centerZ)
-            // Painted roof cap sitting cleanly on top
-            addBody(
-                MeshBuilder.createBox(widthTop + 0.04f, 0.045f, lenTop + 0.04f),
-                roofCapCol,
-                ty = centerY + height * 0.5f + 0.012f,
-                tz = centerZ
+            val yBot = centerY - height * 0.5f
+            val yTop = centerY + height * 0.5f
+            val hwBot = widthBot * 0.5f
+            val hwTop = widthTop * 0.5f
+            val zFB = centerZ + lenBot * 0.5f
+            val zFT = centerZ + lenTop * 0.5f
+            val zRB = centerZ - lenBot * 0.5f
+            val zRT = centerZ - lenTop * 0.5f
+            val fc = CarMeshCollector(
+                bodyParts, trimParts, headParts, tailParts, chromeParts, amberParts,
+                p, darkTrim, chrome, tintedGlassParts = tintedGlassParts
             )
-            // Symmetrical front A-pillars & rear C-pillars framing glass corners
-            val xMid = (widthBot + widthTop) * 0.25f
-            val aZ = centerZ + (lenBot + lenTop) * 0.25f
-            val cZ = centerZ - (lenBot + lenTop) * 0.25f
-            val aSlope = atan2((lenBot - lenTop) * 0.5f, height)
-            val cSlope = -atan2((lenBot - lenTop) * 0.5f, height)
-            val sideTilt = atan2((widthBot - widthTop) * 0.5f, height)
-            for (side in floatArrayOf(-1f, 1f)) {
-                addBody(
-                    MeshBuilder.createBox(0.055f, hypot(height, (lenBot - lenTop) * 0.5f) * 0.98f, 0.065f),
-                    pillarCol,
-                    tx = side * xMid, ty = centerY, tz = aZ,
-                    rx = -aSlope, rz = side * sideTilt
-                )
-                addBody(
-                    MeshBuilder.createBox(0.065f, hypot(height, (lenBot - lenTop) * 0.5f) * 0.98f, 0.11f),
-                    pillarCol,
-                    tx = side * xMid, ty = centerY, tz = cZ,
-                    rx = -cSlope, rz = side * sideTilt
-                )
-                // B-pillar vertical divider
-                addTrim(
-                    MeshBuilder.createBox(0.042f, height * 0.94f, 0.068f),
-                    darkTrim,
-                    tx = side * xMid, ty = centerY, tz = centerZ + 0.04f,
-                    rz = side * sideTilt
-                )
-            }
+            CabinBuilder.assembleCabin(
+                CabinSpec(
+                    zFrontBot = zFB, yFrontBot = yBot, wFrontBot = hwBot,
+                    zFrontTop = zFT, yFrontTop = yTop, wFrontTop = hwTop,
+                    zRearBot = zRB, yRearBot = yBot, wRearBot = hwBot,
+                    zRearTop = zRT, yRearTop = yTop, wRearTop = hwTop,
+                    midRoofZ = centerZ, midRoofY = yTop + 0.015f, midRoofW = hwTop + 0.01f,
+                    midBeltZ = centerZ, midBeltY = yBot, midBeltW = hwBot + 0.01f,
+                    roofCrownY = 0.024f,
+                    windshieldCrownZ = 0.026f,
+                    rearGlassCrownZ = 0.020f,
+                    aPillarWidthZ = 0.048f,
+                    bPillarZ = centerZ + 0.04f,
+                    bPillarWidthZ = 0.056f,
+                    cPillarBotWidthZ = 0.115f,
+                    cPillarTopWidthZ = 0.095f,
+                    roofColor = roofCapCol,
+                    pillarColor = pillarCol,
+                    bPillarColor = darkTrim,
+                    trimColor = darkTrim
+                ),
+                fc
+            )
         }
 
         fun addDualExhausts(y: Float, z: Float, spanX: Float, twinPerSide: Boolean = false) {
@@ -685,8 +682,16 @@ object CarBodyParts {
                     addTrim(MeshBuilder.createBox(0.32f, 0.065f, 1.66f), darkTrim, tx = side * 0.73f, ty = 0.27f, tz = 0f)
                     addChrome(MeshBuilder.createBox(0.03f, 0.032f, 1.64f), brightCol, tx = side * 0.89f, ty = 0.28f, tz = 0f)
                 }
-                // Inner dark underbody tub so Fusca has zero see-through gaps under hood/fenders
-                addTrim(MeshBuilder.createBox(1.16f, 0.42f, 3.44f), wheelWellDark, ty = 0.46f, tz = 0.0f)
+                // Inner dark underbody tub sculpted cleanly beneath sloped Beetle hood/deck (zero protrusion!)
+                addTrim(
+                    MeshBuilder.createSlopedUnderbodyTub(
+                        width = 1.02f, yBottom = 0.28f,
+                        zRear = -1.66f, yRearTop = 0.54f, zRearTop = -1.10f,
+                        yBeltMid = 0.64f, zCowl = 0.58f, yCowlTop = 0.62f,
+                        zFront = 1.66f, yFrontTop = 0.42f, topTaperX = 0.16f
+                    ),
+                    wheelWellDark
+                )
 
                 // Front hood center chrome spear + vertical hood latch handle
                 addChrome(MeshBuilder.createBox(0.030f, 0.020f, 0.74f), brightCol, ty = 0.82f, tz = 1.24f, rx = 0.28f)
@@ -859,7 +864,7 @@ object CarBodyParts {
 
             CarBodyStyle.GOL99 -> {
                 CeltaTunadoGeometry.assembleCeltaTunado(
-                    spec, bodyParts, trimParts, headParts, tailParts, chromeParts, amberParts, extraDecals
+                    spec, bodyParts, trimParts, headParts, tailParts, chromeParts, amberParts, extraDecals, tintedGlassParts
                 )
             }
 
@@ -870,78 +875,9 @@ object CarBodyParts {
             }
 
             CarBodyStyle.PICKUP, CarBodyStyle.OFFROAD, CarBodyStyle.SUV, CarBodyStyle.RANGER_POLICE, CarBodyStyle.SAVEIRO_PAREDAO -> {
-                val isSuv = spec.bodyStyle == CarBodyStyle.SUV || spec.bodyStyle == CarBodyStyle.RANGER_POLICE
-                val isOffroad = spec.bodyStyle == CarBodyStyle.OFFROAD
-                val isLowPickup = spec.bodyStyle == CarBodyStyle.SAVEIRO_PAREDAO
-                val baseY = if (isLowPickup) 0.54f else 0.70f
-                val roofTop = if (isLowPickup) 1.44f else 1.76f
-                val wheelR = if (isLowPickup) 0.36f else 0.42f
-                val trackX = if (isLowPickup) 0.94f else 1.03f
-
-                val truckProf = if (isSuv) {
-                    listOf(2.26f to 0.34f, 2.26f to 0.98f, 1.12f to 1.08f, 0.55f to roofTop, -2.02f to roofTop, -2.24f to 0.94f, -2.26f to 0.34f)
-                } else {
-                    listOf(2.24f to 0.30f, 2.24f to 0.92f, 1.06f to 1.02f, 0.52f to roofTop, -0.45f to roofTop, -0.62f to 1.02f, -2.22f to 1.02f, -2.26f to 0.30f)
-                }
-                addBody(MeshBuilder.createExtrudedProfile(truckProf, 1.96f, topTaperX = 0.08f), p)
-                addWheelWellArchTrim(1.46f, -1.42f, wheelR, trackX, 1.96f, darkTrim)
-
-                if (isSuv) {
-                    addFramedCabin(1.80f, 1.56f, 0.46f, 2.52f, 2.24f, baseY + 0.68f, -0.58f, roofCapCol = p, pillarCol = p)
-                    if (isOffroad) {
-                        // Jeep Wrangler Rubicon spare tire + red tow hooks + black fender cladding
-                        addTrim(MeshBuilder.createCylinder(0.40f, 0.40f, 0.26f, 14), darkTrim, ty = baseY + 0.30f, tz = -2.32f, rx = PI.toFloat() * 0.5f)
-                        addChrome(MeshBuilder.createCylinder(0.22f, 0.22f, 0.28f, 12), 0xFF334155.toInt(), ty = baseY + 0.30f, tz = -2.33f, rx = PI.toFloat() * 0.5f)
-                        for (side in floatArrayOf(-1f, 1f)) {
-                            addBody(MeshBuilder.createBox(0.10f, 0.08f, 0.14f), 0xFFDC2626.toInt(), tx = side * 0.46f, ty = baseY - 0.16f, tz = 2.34f)
-                        }
-                    }
-                } else {
-                    addFramedCabin(1.80f, 1.56f, 0.44f, 1.44f, 1.04f, baseY + 0.64f, 0.14f, roofCapCol = p, pillarCol = p)
-                    addTrim(MeshBuilder.createBox(1.66f, 0.10f, 1.54f), darkTrim, ty = baseY + 0.26f, tz = -1.42f)
-                    if (!isLowPickup) {
-                        addTrim(MeshBuilder.createBox(1.72f, 0.48f, 0.12f), chrome, ty = baseY + 0.52f, tz = -0.66f)
-                    }
-                }
-                addTrim(MeshBuilder.createBox(2.04f, 0.18f, 0.22f), darkTrim, ty = baseY - 0.22f, tz = 2.26f)
-                addTrim(MeshBuilder.createBox(2.04f, 0.18f, 0.22f), darkTrim, ty = baseY - 0.22f, tz = -2.26f)
-                if (spec.bodyStyle == CarBodyStyle.RANGER_POLICE) {
-                    addTrim(MeshBuilder.createBox(1.65f, 0.32f, 0.18f), darkTrim, ty = baseY + 0.05f, tz = 2.34f)
-                }
-                addSideMirrors(0.98f, baseY + 0.48f, 0.68f, darkTrim)
-
-                if (isOffroad) {
-                    // Iconic Jeep Wrangler Rubicon 7-slot grille + round halo LED headlights + square taillights
-                    addTrim(MeshBuilder.createBox(1.84f, 0.32f, 0.08f), darkTrim, ty = baseY + 0.08f, tz = 2.26f)
-                    for (slot in -3..3) {
-                        addTrim(MeshBuilder.createBox(0.068f, 0.22f, 0.095f), grilleDark, tx = slot * 0.125f, ty = baseY + 0.08f, tz = 2.275f)
-                    }
-                    for (side in floatArrayOf(-1f, 1f)) {
-                        addChrome(MeshBuilder.createCylinder(0.145f, 0.145f, 0.07f, 14), chrome, tx = side * 0.69f, ty = baseY + 0.08f, tz = 2.27f, rx = PI.toFloat() * 0.5f)
-                        addHead(MeshBuilder.createCylinder(0.122f, 0.122f, 0.05f, 14), 0xFFF8FAFC.toInt(), tx = side * 0.69f, ty = baseY + 0.08f, tz = 2.29f, rx = PI.toFloat() * 0.5f)
-                        addAmber(MeshBuilder.createBox(0.14f, 0.055f, 0.08f), 0xFFF59E0B.toInt(), tx = side * 0.90f, ty = baseY - 0.05f, tz = 2.18f)
-                        addTrim(MeshBuilder.createBox(0.20f, 0.28f, 0.08f), darkTrim, tx = side * 0.85f, ty = baseY + 0.10f, tz = -2.26f)
-                        addTail(MeshBuilder.createBox(0.16f, 0.22f, 0.06f), 0xFFEF4444.toInt(), tx = side * 0.85f, ty = baseY + 0.10f, tz = -2.285f)
-                    }
-                } else {
-                    // Raptor / Ranger / SVR / Saveiro wide mesh grille + framed headlights + amber Raptor LEDs
-                    addTrim(MeshBuilder.createBox(1.10f, 0.28f, 0.08f), grilleDark, ty = baseY + 0.06f, tz = 2.26f)
-                    addTrim(MeshBuilder.createBox(1.12f, 0.045f, 0.095f), if (isLowPickup) chrome else 0xFF334155.toInt(), ty = baseY + 0.06f, tz = 2.272f)
-                    if (spec.bodyStyle == CarBodyStyle.PICKUP) {
-                        for (ax in floatArrayOf(-0.22f, 0f, 0.22f)) {
-                            addAmber(MeshBuilder.createBox(0.08f, 0.032f, 0.04f), 0xFFF59E0B.toInt(), tx = ax, ty = baseY + 0.18f, tz = 2.285f)
-                        }
-                    }
-                    for (side in floatArrayOf(-1f, 1f)) {
-                        addTrim(MeshBuilder.createBox(0.38f, 0.20f, 0.09f), grilleDark, tx = side * 0.72f, ty = baseY + 0.08f, tz = 2.26f, ry = side * 0.08f)
-                        addHead(MeshBuilder.createBox(0.33f, 0.15f, 0.07f), 0xFFFFFBEB.toInt(), tx = side * 0.72f + sin(side * 0.08f) * 0.025f, ty = baseY + 0.08f, tz = 2.285f, ry = side * 0.08f)
-                        addTrim(MeshBuilder.createBox(0.24f, 0.38f, 0.08f), grilleDark, tx = side * 0.84f, ty = baseY + 0.12f, tz = -2.26f, ry = -side * 0.06f)
-                        addTail(MeshBuilder.createBox(0.19f, 0.33f, 0.07f), 0xFFEF4444.toInt(), tx = side * 0.84f, ty = baseY + 0.12f, tz = -2.285f, ry = -side * 0.06f)
-                    }
-                }
-                addDualExhausts(baseY - 0.30f, -2.28f, 0.62f)
-                val wStyle = if (isLowPickup) WheelStyle.FORGED_SPOKE else if (isOffroad) WheelStyle.RAT_LUG else WheelStyle.STEELIE
-                CarBlueprint(spec.bodyStyle, wStyle, wheelR, 0.34f, trackX, 1.46f, -1.42f, roofTop, baseY + 0.28f, 4.52f)
+                OffroadAndRatGeometry.assembleOffroadUtility(
+                    spec, bodyParts, trimParts, headParts, tailParts, chromeParts, amberParts
+                )
             }
 
             CarBodyStyle.CAMARORAT -> {
@@ -956,28 +892,16 @@ object CarBodyParts {
                 )
             }
 
-            CarBodyStyle.MUSCLE, CarBodyStyle.MUSTANG60, CarBodyStyle.RAT -> {
-                val isRatHotRod = spec.bodyStyle == CarBodyStyle.RAT
-                val hasBlower = spec.bodyStyle in listOf(CarBodyStyle.MUSCLE, CarBodyStyle.RAT)
+            CarBodyStyle.RAT -> {
+                OffroadAndRatGeometry.assembleRatRod(
+                    spec, bodyParts, trimParts, headParts, tailParts, chromeParts, amberParts
+                )
+            }
+
+            CarBodyStyle.MUSCLE, CarBodyStyle.MUSTANG60 -> {
+                val hasBlower = spec.bodyStyle == CarBodyStyle.MUSCLE
                 val isMustang = spec.bodyStyle == CarBodyStyle.MUSTANG60
-                if (isRatHotRod) {
-                    // Open-fender '32 Ford Rat Rod with vertical chrome radiator + exposed V8 velocity stacks
-                    addBody(MeshBuilder.createTaperedBox(1.38f, 0.56f, 2.35f, 0.88f, 0.85f), p, ty = 0.76f, tz = -0.58f)
-                    addFramedCabin(1.24f, 1.00f, 0.44f, 1.25f, 0.96f, 1.18f, -0.68f, roofCapCol = p, pillarCol = p)
-                    addTrim(MeshBuilder.createBox(0.76f, 0.68f, 0.22f), 0xFF78350F.toInt(), ty = 0.66f, tz = 1.98f) // tall vertical grille
-                    addChrome(MeshBuilder.createBox(0.62f, 0.58f, 0.06f), chrome, ty = 0.66f, tz = 2.09f)
-                    addTrim(MeshBuilder.createBox(0.74f, 0.38f, 1.28f), darkTrim, ty = 0.68f, tz = 1.18f) // V8 block
-                    for (side in floatArrayOf(-1f, 1f)) {
-                        for (c in 0 until 4) {
-                            addTrim(MeshBuilder.createCylinder(0.055f, 0.04f, 0.28f, 8), chrome, tx = side * 0.26f, ty = 0.98f, tz = 0.78f + c * 0.26f)
-                        }
-                        addTrim(MeshBuilder.createCylinder(0.07f, 0.07f, 1.85f, 10), chrome, tx = side * 0.86f, ty = 0.38f, tz = -0.1f, rx = PI.toFloat() * 0.5f)
-                        // Vintage '32 Ford round headlight buckets on stalks
-                        addChrome(MeshBuilder.createCylinder(0.14f, 0.12f, 0.14f, 14), chrome, tx = side * 0.56f, ty = 0.62f, tz = 1.94f, rx = PI.toFloat() * 0.5f)
-                        addHead(MeshBuilder.createCylinder(0.115f, 0.115f, 0.06f, 14), 0xFFFFF8DC.toInt(), tx = side * 0.56f, ty = 0.62f, tz = 2.01f, rx = PI.toFloat() * 0.5f)
-                        addTail(MeshBuilder.createCylinder(0.095f, 0.095f, 0.06f, 12), 0xFFEF4444.toInt(), tx = side * 0.54f, ty = 0.64f, tz = -1.78f, rx = PI.toFloat() * 0.5f)
-                    }
-                } else {
+                run {
                     // Fastback Mustang 60s / Hardtop Dodge Charger R/T '70
                     val muscleProf = if (isMustang) {
                         listOf(2.22f to 0.28f, 2.22f to 0.72f, 0.78f to 0.84f, 0.24f to 1.26f, -0.55f to 1.28f, -1.96f to 0.84f, -2.20f to 0.74f, -2.22f to 0.30f)

@@ -54,10 +54,16 @@ object CrossFoxGeometry {
 
         val c = CarMeshCollector(bodyParts, trimParts, headParts, tailParts, chromeParts, amberParts, p, darkTrim, chrome)
 
-        // 1. Raised Full-Width Underbody Tub + Closed Wheelhouse Arch Liners + Bulkheads (zero see-through gaps)
-        c.addTrim(MeshBuilder.createBox(1.56f, 0.56f, 3.68f), wheelWellDark, ty = 0.50f, tz = 0.0f)
-        c.addTrim(MeshBuilder.createBox(1.46f, 0.46f, 0.12f), wheelWellDark, ty = 0.52f, tz = 1.78f)
-        c.addTrim(MeshBuilder.createBox(1.46f, 0.48f, 0.12f), wheelWellDark, ty = 0.56f, tz = -1.78f)
+        // 1. Sloped SUV Underbody Tub + Closed Wheelhouse Liners (zero protruding black slabs)
+        c.addTrim(
+            MeshBuilder.createSlopedUnderbodyTub(
+                width = 1.48f, yBottom = 0.31f,
+                zRear = -1.72f, yRearTop = 0.88f, zRearTop = -1.45f,
+                yBeltMid = 0.87f, zCowl = 0.84f, yCowlTop = 0.85f,
+                zFront = 1.74f, yFrontTop = 0.64f, topTaperX = 0.14f
+            ),
+            wheelWellDark
+        )
         for (side in floatArrayOf(-1f, 1f)) {
             for (wz in floatArrayOf(FRONT_AXLE_Z, REAR_AXLE_Z)) {
                 c.addTrim(

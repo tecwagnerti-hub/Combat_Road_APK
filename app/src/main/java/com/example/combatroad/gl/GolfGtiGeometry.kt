@@ -58,10 +58,16 @@ object GolfGtiGeometry {
 
         val c = CarMeshCollector(bodyParts, trimParts, headParts, tailParts, chromeParts, amberParts, p, darkTrim, chrome)
 
-        // 1. Full-width Underbody Tub + Closed Wheelhouse Liners + Front/Rear Core Shields (zero see-through gaps)
-        c.addTrim(MeshBuilder.createBox(1.58f, 0.56f, 3.86f), wheelWellDark, ty = 0.48f, tz = 0.0f)
-        c.addTrim(MeshBuilder.createBox(1.48f, 0.44f, 0.12f), wheelWellDark, ty = 0.50f, tz = 1.88f)
-        c.addTrim(MeshBuilder.createBox(1.50f, 0.46f, 0.12f), wheelWellDark, ty = 0.54f, tz = -1.86f)
+        // 1. Sloped Underbody Tub + Closed Wheelhouse Liners (zero protruding black slabs)
+        c.addTrim(
+            MeshBuilder.createSlopedUnderbodyTub(
+                width = 1.50f, yBottom = 0.25f,
+                zRear = -1.80f, yRearTop = 0.83f, zRearTop = -1.62f,
+                yBeltMid = 0.82f, zCowl = 0.76f, yCowlTop = 0.80f,
+                zFront = 1.82f, yFrontTop = 0.59f, topTaperX = 0.14f
+            ),
+            wheelWellDark
+        )
         for (side in floatArrayOf(-1f, 1f)) {
             for (wz in floatArrayOf(FRONT_AXLE_Z, REAR_AXLE_Z)) {
                 c.addTrim(
@@ -117,26 +123,38 @@ object GolfGtiGeometry {
         c.addTrim(MeshBuilder.createBox(0.018f, 0.11f, 0.14f), darkTrim, tx = -0.880f, ty = 0.79f, tz = -1.42f)
         c.addBody(MeshBuilder.createBox(0.022f, 0.10f, 0.13f), if (isDarkShine) neonYellow else p, tx = -0.881f, ty = 0.79f, tz = -1.42f)
 
-        // Conformal Liveries for Next Level 2018 (Foto 1) & Dark Shine (Foto 4)
+        // Conformal Liveries for Next Level 2018 & Dark Shine (strictly clipped between wheel arches — zero black plate over wheels!)
         if (isNextLevel || isDarkShine) {
             val sideTexId = if (isNextLevel) 10 else 11
             val hoodTexId = if (isNextLevel) 12 else 13
-            fun makeSideDecal(side: Float): MeshData {
-                val stations = listOf(1.10f, 0.60f, 0.0f, -0.60f, -1.25f, -1.78f)
+            fun makeDoorDecal(side: Float): MeshData {
+                // Keep decal strictly inside the solid door panel (z = 0.85..-0.84) clear of front/rear wheel wells
+                val stations = listOf(0.84f, 0.42f, 0.0f, -0.42f, -0.84f)
                 val grid = listOf(
-                    stations.map { z -> floatArrayOf(side * (halfWidthAtZ(z) + 0.028f), 0.28f, z) },
-                    stations.map { z -> floatArrayOf(side * (halfWidthAtZ(z) + 0.032f), beltYAtZ(z) - 0.01f, z) }
+                    stations.map { z -> floatArrayOf(side * (halfWidthAtZ(z) + 0.026f), 0.28f, z) },
+                    stations.map { z -> floatArrayOf(side * (halfWidthAtZ(z) + 0.029f), beltYAtZ(z) - 0.01f, z) }
                 )
-                return MeshBuilder.createSmoothGrid(grid, outX = side, outY = 0f, outZ = 0f)
+                val raw = MeshBuilder.createSmoothGrid(grid, outX = side, outY = 0f, outZ = 0f)
+                // Crop U strictly to [0.16..0.72] so the chevron/diagonal door graphic fills the doors cleanly
+                val v = raw.vertices.copyOf()
+                for (i in 0 until v.size / 8) {
+                    val u = v[i * 8 + 6]
+                    v[i * 8 + 6] = 0.16f + u * 0.56f
+                }
+                return MeshData(v, raw.indices, raw.hasVertexColors)
             }
-            // Note: on side > 0, row0->row1 is Y_bot->Y_top and col0->colLast is +Z->-Z.
-            // To keep col0=+Z (front) on side < 0 too, pass stations in same order; createSmoothGrid uses outX=side so winding stays outward!
-            extraDecals.add(sideTexId to MeshBuilder.merge(listOf(makeSideDecal(-1f), makeSideDecal(1f))))
+            extraDecals.add(sideTexId to MeshBuilder.merge(listOf(makeDoorDecal(-1f), makeDoorDecal(1f))))
 
-            // Conformal hood + roof racing stripe
-            val xsStripe = floatArrayOf(-0.36f, 0f, 0.36f)
+            // Clean sculpted rear-quarter accent behind rear wheel arch (matching Next Level black wrap / Dark Shine yellow wrap)
+            val quarterWrapCol = if (isNextLevel) glossBlack else neonYellow
+            for (side in floatArrayOf(-1f, 1f)) {
+                c.addBody(MeshBuilder.createBox(0.032f, 0.44f, 0.22f), quarterWrapCol, tx = side * 0.856f, ty = 0.62f, tz = -1.78f)
+            }
+
+            // Conformal hood + roof racing stripe matching exact curved hood X/Z sweep
+            val xsStripe = floatArrayOf(-0.36f, -0.18f, 0f, 0.18f, 0.36f)
             val hoodDecalGrid = listOf(0.80f, 1.16f, 1.52f, 1.88f).map { z ->
-                xsStripe.map { x -> floatArrayOf(x, hoodSurfaceY(z, abs(x)) + 0.012f, z) }
+                xsStripe.map { x -> floatArrayOf(x, hoodSurfaceY(z, abs(x)) + 0.008f, z - abs(x) * 0.055f) }
             }
             val roofDecalGrid = listOf(-1.26f, -0.80f, -0.32f, 0.16f).map { z ->
                 xsStripe.map { x -> floatArrayOf(x, 1.402f - (x * x) * 0.04f, z) }
@@ -247,16 +265,16 @@ object GolfGtiGeometry {
 
         // 6. Mk7.5 Rear Fascia (Foto 2 Tornado Red exact details!)
         c.addBody(buildRearHatchPanel(), p)
-        // Centered hatch VW round badge + rear wiper
-        c.addChrome(MeshBuilder.createCylinder(0.062f, 0.062f, 0.03f, 14), if (isTornado || isLiberty) glossBlack else chrome, ty = 0.78f, tz = -1.945f, rx = PI.toFloat() * 0.5f)
-        c.addTrim(MeshBuilder.createBox(0.32f, 0.016f, 0.020f), darkTrim, tx = -0.14f, ty = 0.960f, tz = -1.785f)
+        // Centered hatch VW round badge + rear wiper (flush with hatch contour)
+        c.addChrome(MeshBuilder.createCylinder(0.062f, 0.062f, 0.03f, 14), if (isTornado || isLiberty) glossBlack else chrome, ty = 0.78f, tz = -1.875f, rx = PI.toFloat() * 0.5f)
+        c.addTrim(MeshBuilder.createBox(0.32f, 0.016f, 0.020f), darkTrim, tx = -0.14f, ty = 0.960f, tz = -1.775f)
 
-        // Wide horizontal smoked/red Mk7.5 LED taillights
+        // Wide horizontal smoked/red Mk7.5 LED taillights seated flush in hatch
         for (side in floatArrayOf(-1f, 1f)) {
-            val yaw = -side * 0.10f
-            c.addTrim(MeshBuilder.createBox(0.42f, 0.145f, 0.065f), 0xFF5C1111.toInt(), tx = side * 0.61f, ty = 0.800f, tz = -1.910f, ry = yaw)
-            c.addTail(MeshBuilder.createBox(0.39f, 0.095f, 0.045f), redTail, tx = side * 0.61f, ty = 0.815f, tz = -1.934f, ry = yaw)
-            c.addHead(MeshBuilder.createBox(0.24f, 0.026f, 0.045f), drlWhite, tx = side * 0.56f, ty = 0.762f, tz = -1.938f, ry = yaw)
+            val yaw = -side * 0.08f
+            c.addTrim(MeshBuilder.createBox(0.42f, 0.145f, 0.065f), 0xFF5C1111.toInt(), tx = side * 0.61f, ty = 0.800f, tz = -1.845f, ry = yaw)
+            c.addTail(MeshBuilder.createBox(0.39f, 0.095f, 0.045f), redTail, tx = side * 0.61f, ty = 0.815f, tz = -1.865f, ry = yaw)
+            c.addHead(MeshBuilder.createBox(0.24f, 0.026f, 0.045f), drlWhite, tx = side * 0.56f, ty = 0.762f, tz = -1.868f, ry = yaw)
         }
 
         // Rear Bumper + Aggressive Gloss-Black Diffuser w/ Vertical Fins + Side Bumper Vents + Twin Big Chrome Exhausts

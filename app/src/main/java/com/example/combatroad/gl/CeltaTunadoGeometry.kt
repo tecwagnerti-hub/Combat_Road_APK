@@ -33,7 +33,8 @@ object CeltaTunadoGeometry {
         tailParts: MutableList<MeshData>,
         chromeParts: MutableList<MeshData>,
         amberParts: MutableList<MeshData>,
-        extraDecals: MutableList<Pair<Int, MeshData>>
+        extraDecals: MutableList<Pair<Int, MeshData>>,
+        tintedGlassParts: MutableList<MeshData> = mutableListOf()
     ): CarBlueprint {
         val skin = Catalog.getCeltaTunadoSkin(spec)
         val isWideDyno = skin == CeltaTunadoSkin.PRATA_WIDEBODY
@@ -52,12 +53,21 @@ object CeltaTunadoGeometry {
         val drlWhite = 0xFFF8FAFC.toInt()
         val amber = 0xFFF59E0B.toInt()
 
-        val c = CarMeshCollector(bodyParts, trimParts, headParts, tailParts, chromeParts, amberParts, p, darkTrim, chrome)
+        val c = CarMeshCollector(
+            bodyParts, trimParts, headParts, tailParts, chromeParts, amberParts,
+            p, darkTrim, chrome, tintedGlassParts = tintedGlassParts
+        )
 
-        // 1. Full-width Underbody Tub + Closed Wheelhouse Liners + Front/Rear Shields (zero see-through gaps)
-        c.addTrim(MeshBuilder.createBox(1.56f, 0.54f, 3.68f), wheelWellDark, ty = 0.48f, tz = 0.0f)
-        c.addTrim(MeshBuilder.createBox(1.46f, 0.44f, 0.12f), wheelWellDark, ty = 0.48f, tz = 1.78f)
-        c.addTrim(MeshBuilder.createBox(1.46f, 0.46f, 0.12f), wheelWellDark, ty = 0.52f, tz = -1.76f)
+        // 1. Sloped Underbody Tub + Closed Wheelhouse Liners (zero protruding black slabs)
+        c.addTrim(
+            MeshBuilder.createSlopedUnderbodyTub(
+                width = 1.48f, yBottom = 0.26f,
+                zRear = -1.74f, yRearTop = 0.82f, zRearTop = -1.56f,
+                yBeltMid = 0.81f, zCowl = 0.75f, yCowlTop = 0.80f,
+                zFront = 1.76f, yFrontTop = 0.61f, topTaperX = 0.14f
+            ),
+            wheelWellDark
+        )
         for (side in floatArrayOf(-1f, 1f)) {
             for (wz in floatArrayOf(FRONT_AXLE_Z, REAR_AXLE_Z)) {
                 c.addTrim(
@@ -140,23 +150,52 @@ object CeltaTunadoGeometry {
                 bPillarColor = darkTrim,
                 trimColor = darkTrim
             ),
-            c
+            c,
+            includeRearGlass = false
         )
 
-        // Yellow interior roll-cage X-brace overlay through rear window on widebody/track skins (photo 5!)
-        if (isWideDyno || isBlackTrack) {
-            val rollGrid = (0..3).map { ri ->
-                val t = ri / 3f
-                val zBase = -1.72f + (-1.34f - (-1.72f)) * t + 0.004f
-                val yBase = 0.935f + (1.365f - 0.935f) * t - 0.014f * (1f - t)
-                val wBase = (0.815f + (0.675f - 0.815f) * t) - 0.045f
-                floatArrayOf(-1f, -0.5f, 0f, 0.5f, 1f).map { xn ->
-                    val bow = 1f - xn * xn
-                    floatArrayOf(xn * wBase, yBase + 0.011f * bow * t, zBase - 0.026f * bow)
-                }
-            }
-            extraDecals.add(14 to MeshBuilder.createSmoothGrid(rollGrid, outX = 0f, outY = 0.65f, outZ = -0.75f))
+        // Dark sealed rear interior cargo tub behind rear glass + real 3D Yellow Tubular X-Brace Roll Cage + Translucent Rear Glass
+        c.addTrim(MeshBuilder.createBox(1.36f, 0.14f, 1.06f), 0xFF0A0F18.toInt(), ty = 0.84f, tz = -1.16f)
+        for (side in floatArrayOf(-1f, 1f)) {
+            c.addTrim(MeshBuilder.createBox(0.14f, 0.36f, 1.04f), 0xFF0B111C.toInt(), tx = side * 0.65f, ty = 1.04f, tz = -1.18f)
         }
+        if (isWideDyno || isBlackTrack) {
+            fun addCageTube(x0: Float, y0: Float, z0: Float, x1: Float, y1: Float, z1: Float, r: Float = 0.026f) {
+                val dx = x1 - x0; val dy = y1 - y0; val dz = z1 - z0
+                val len = sqrt(dx * dx + dy * dy + dz * dz).coerceAtLeast(0.01f)
+                val horiz = hypot(dx, dz)
+                val rx = -atan2(dy, horiz)
+                val ry = atan2(dx, dz)
+                c.addBody(
+                    MeshBuilder.createCylinder(r, r, len, 10),
+                    goldChevy,
+                    tx = (x0 + x1) * 0.5f, ty = (y0 + y1) * 0.5f, tz = (z0 + z1) * 0.5f,
+                    rx = rx, ry = ry
+                )
+            }
+            // Main upper horizontal hoop + X-brace diagonal bars clearly visible inside rear window!
+            c.addBody(MeshBuilder.createCylinder(0.028f, 0.028f, 1.08f, 10), goldChevy, ty = 1.24f, tz = -1.24f, rz = PI.toFloat() * 0.5f)
+            c.addBody(MeshBuilder.createCylinder(0.028f, 0.028f, 1.12f, 10), goldChevy, ty = 0.94f, tz = -1.52f, rz = PI.toFloat() * 0.5f)
+            addCageTube(-0.52f, 1.24f, -1.24f,  0.54f, 0.94f, -1.52f)
+            addCageTube( 0.52f, 1.24f, -1.24f, -0.54f, 0.94f, -1.52f)
+            addCageTube(-0.54f, 1.24f, -1.24f, -0.56f, 0.94f, -1.52f)
+            addCageTube( 0.54f, 1.24f, -1.24f,  0.56f, 0.94f, -1.52f)
+        }
+        val rearGlassXs = floatArrayOf(-1f, -0.68f, -0.34f, 0f, 0.34f, 0.68f, 1f)
+        val rearGlassGrid = ArrayList<List<FloatArray>>(4)
+        for (ri in 0..3) {
+            val t = ri / 3f
+            val zBase = -1.72f + (-1.34f - (-1.72f)) * t + 0.016f
+            val yBase = 0.935f + (1.365f - 0.935f) * t - 0.018f * (1f - t)
+            val wBase = (0.815f + (0.675f - 0.815f) * t) - 0.020f
+            rearGlassGrid.add(rearGlassXs.map { xn ->
+                val bow = 1f - xn * xn
+                val z = zBase - 0.026f * bow
+                val y = yBase + 0.025f * 0.45f * bow * t
+                floatArrayOf(xn * wBase, y, z)
+            })
+        }
+        c.addGlass(MeshBuilder.createSmoothGrid(rearGlassGrid, outX = 0f, outY = 0.65f, outZ = -0.75f), 0xFF17273C.toInt())
 
         // 5. Celta Front Fascia (Photo 6 exact details!): Twin-Port Split Grille + Bowtie, Smoked Swept Headlights, Big Mesh Mouth & Splitter
         c.addBody(buildFrontBumperPanel(), p)
@@ -233,13 +272,13 @@ object CeltaTunadoGeometry {
         // 6. Celta Rear Fascia (Photo 5 exact details!): Big Black Roof Wing, Triangular Vertical Taillights, Bowtie & Diffuser w/ Twin Exhausts
         c.addBody(buildRearHatchPanel(), p)
 
-        // Big aggressive black roof wing + side endplates + rear wiper
-        c.addTrim(MeshBuilder.createTaperedBox(1.48f, 0.060f, 0.24f, 0.94f, 0.88f), matteBlack, ty = 1.435f, tz = -1.56f, rx = -0.09f)
+        // Big aggressive black roof wing mounted cleanly onto rear roof header (zero rear glass intersection!)
+        c.addTrim(MeshBuilder.createTaperedBox(1.48f, 0.060f, 0.24f, 0.94f, 0.88f), matteBlack, ty = 1.448f, tz = -1.49f, rx = -0.09f)
         for (side in floatArrayOf(-1f, 1f)) {
-            c.addTrim(MeshBuilder.createBox(0.040f, 0.16f, 0.28f), matteBlack, tx = side * 0.74f, ty = 1.435f, tz = -1.56f)
-            c.addTrim(MeshBuilder.createBox(0.055f, 0.11f, 0.16f), matteBlack, tx = side * 0.48f, ty = 1.375f, tz = -1.46f)
+            c.addTrim(MeshBuilder.createBox(0.040f, 0.16f, 0.28f), matteBlack, tx = side * 0.74f, ty = 1.448f, tz = -1.49f)
+            c.addTrim(MeshBuilder.createBox(0.052f, 0.075f, 0.13f), matteBlack, tx = side * 0.48f, ty = 1.402f, tz = -1.36f, rx = -0.15f)
         }
-        c.addTrim(MeshBuilder.createBox(0.30f, 0.016f, 0.020f), darkTrim, tx = -0.14f, ty = 0.960f, tz = -1.725f)
+        c.addTrim(MeshBuilder.createBox(0.30f, 0.016f, 0.020f), darkTrim, tx = -0.14f, ty = 0.955f, tz = -1.725f)
 
         // Signature Chevrolet Bowtie centered on rear hatch
         c.addChrome(MeshBuilder.createBox(0.140f, 0.046f, 0.028f), chrome, ty = 0.855f, tz = -1.835f)

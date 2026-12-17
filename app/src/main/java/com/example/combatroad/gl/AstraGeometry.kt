@@ -57,10 +57,16 @@ object AstraGeometry {
 
         val c = CarMeshCollector(bodyParts, trimParts, headParts, tailParts, chromeParts, amberParts, p, darkTrim, chrome)
 
-        // 1. Underbody tub + front/rear bulkheads + dark cylindrical wheelhouse liners
-        c.addTrim(MeshBuilder.createBox(1.64f, 0.54f, 4.04f), wheelWellDark, ty = 0.46f, tz = 0.0f)
-        c.addTrim(MeshBuilder.createBox(1.66f, 0.46f, 0.14f), wheelWellDark, ty = 0.45f, tz = 1.98f)
-        c.addTrim(MeshBuilder.createBox(1.66f, 0.46f, 0.14f), wheelWellDark, ty = 0.45f, tz = -1.98f)
+        // 1. Sloped Underbody Tub + Closed Wheelhouse Liners (zero protruding black slabs)
+        c.addTrim(
+            MeshBuilder.createSlopedUnderbodyTub(
+                width = 1.54f, yBottom = 0.25f,
+                zRear = -1.94f, yRearTop = 0.80f, zRearTop = -1.62f,
+                yBeltMid = 0.79f, zCowl = 0.70f, yCowlTop = 0.78f,
+                zFront = 1.94f, yFrontTop = 0.59f, topTaperX = 0.14f
+            ),
+            wheelWellDark
+        )
         for (side in floatArrayOf(-1f, 1f)) {
             for (wz in floatArrayOf(FRONT_AXLE_Z, REAR_AXLE_Z)) {
                 c.addTrim(
@@ -111,7 +117,7 @@ object AstraGeometry {
             fun makeSideDecal(side: Float): MeshData {
                 val x = side * 0.915f
                 val yB = 0.28f; val yT = 0.74f
-                val zF = 1.05f; val zB = -1.10f
+                val zF = 0.86f; val zB = -0.82f
                 val verts = if (side > 0f) {
                     floatArrayOf(
                         x, yB, zF, side, 0f, 0f, 0f, 1f,

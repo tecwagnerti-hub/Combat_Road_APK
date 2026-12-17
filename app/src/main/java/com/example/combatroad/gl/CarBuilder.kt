@@ -20,6 +20,7 @@ data class CarVisualTemplate(
     val frontAxleZ: Float,
     val rearAxleZ: Float,
     val decalLayers: List<Pair<Int, Mesh>>, // 1 = herbie hood, 2 = racing stripe, 3 = uno grille, 4 = herbie door, 5 = mercosul plate
+    val tintedGlassMesh: Mesh? = null,
     val hasBumblebeeRig: Boolean = false,
     val hasParedaoRig: Boolean = false,
     val hasPoliceLightbar: Boolean = false,
@@ -34,6 +35,7 @@ data class CarVisualTemplate(
         tailEmissiveMesh.dispose()
         headEmissiveMesh.dispose()
         amberEmissiveMesh?.dispose()
+        tintedGlassMesh?.dispose()
         decalLayers.forEach { it.second.dispose() }
     }
 }
@@ -137,9 +139,10 @@ class CarBuilder(private val textures: TextureManager) {
         val tailParts = mutableListOf<MeshData>()
         val amberParts = mutableListOf<MeshData>()
         val extraDecalData = mutableListOf<Pair<Int, MeshData>>()
+        val tintedGlassParts = mutableListOf<MeshData>()
 
         val bp = CarBodyParts.assembleCarGeometry(
-            spec, bodyParts, trimParts, headParts, tailParts, chromeParts, amberParts, extraDecalData
+            spec, bodyParts, trimParts, headParts, tailParts, chromeParts, amberParts, extraDecalData, tintedGlassParts
         )
 
         val beetleSkin = Catalog.getBeetleSkin(spec)
@@ -178,6 +181,7 @@ class CarBuilder(private val textures: TextureManager) {
             frontAxleZ = bp.frontAxleZ,
             rearAxleZ = bp.rearAxleZ,
             decalLayers = decalLayers,
+            tintedGlassMesh = if (tintedGlassParts.isNotEmpty()) MeshBuilder.merge(tintedGlassParts, forceColors = true).toMesh() else null,
             hasBumblebeeRig = isBumblebee,
             hasParedaoRig = isParedao,
             hasPoliceLightbar = isPoliceCar,
@@ -315,6 +319,18 @@ class CarBuilder(private val textures: TextureManager) {
                         roughness = 0.36f, metalness = 0.10f, hitFlash = hitFlash
                     )
                 }
+                GLES30.glDisable(GLES30.GL_BLEND)
+            }
+
+            // Optional translucent tinted cabin glass (e.g., over interior roll cages)
+            tmpl.tintedGlassMesh?.let { tgMesh ->
+                GLES30.glEnable(GLES30.GL_BLEND)
+                GLES30.glDepthMask(false)
+                drawLitMesh(
+                    lit, tgMesh, chassisMat, viewProj,
+                    roughness = 0.16f, metalness = 0.18f, hitFlash = hitFlash, opacity = 0.54f
+                )
+                GLES30.glDepthMask(true)
                 GLES30.glDisable(GLES30.GL_BLEND)
             }
 

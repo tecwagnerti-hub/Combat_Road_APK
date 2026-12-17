@@ -54,7 +54,8 @@ object CabinBuilder {
     fun assembleCabin(
         spec: CabinSpec,
         c: CarMeshCollector,
-        paintRoofAndPillars: Boolean = true
+        paintRoofAndPillars: Boolean = true,
+        includeRearGlass: Boolean = true
     ) {
         val xsNorm = floatArrayOf(-1f, -0.68f, -0.34f, 0f, 0.34f, 0.68f, 1f)
         val glassInset = 0.020f
@@ -116,20 +117,22 @@ object CabinBuilder {
         c.addTrim(MeshBuilder.createSmoothGrid(frontGrid, outX = 0f, outY = 0.65f, outZ = 0.75f), spec.glassColor)
 
         // 2. Rear Window (recessed cleanly behind C-pillars & rear roof header, tucked into rear deck)
-        val rearGrid = ArrayList<List<FloatArray>>(4)
-        for (ri in 0..3) {
-            val t = ri / 3f
-            val zBase = spec.zRearBot + (spec.zRearTop - spec.zRearBot) * t + 0.016f
-            val yBase = spec.yRearBot + (spec.yRearTop - spec.yRearBot) * t - 0.018f * (1f - t)
-            val wBase = (spec.wRearBot + (spec.wRearTop - spec.wRearBot) * t) - glassInset
-            rearGrid.add(xsNorm.map { xn ->
-                val bow = (1f - xn * xn)
-                val z = zBase - spec.rearGlassCrownZ * bow
-                val y = yBase + spec.roofCrownY * 0.45f * bow * t
-                floatArrayOf(xn * wBase, y, z)
-            })
+        if (includeRearGlass) {
+            val rearGrid = ArrayList<List<FloatArray>>(4)
+            for (ri in 0..3) {
+                val t = ri / 3f
+                val zBase = spec.zRearBot + (spec.zRearTop - spec.zRearBot) * t + 0.016f
+                val yBase = spec.yRearBot + (spec.yRearTop - spec.yRearBot) * t - 0.018f * (1f - t)
+                val wBase = (spec.wRearBot + (spec.wRearTop - spec.wRearBot) * t) - glassInset
+                rearGrid.add(xsNorm.map { xn ->
+                    val bow = (1f - xn * xn)
+                    val z = zBase - spec.rearGlassCrownZ * bow
+                    val y = yBase + spec.roofCrownY * 0.45f * bow * t
+                    floatArrayOf(xn * wBase, y, z)
+                })
+            }
+            c.addTrim(MeshBuilder.createSmoothGrid(rearGrid, outX = 0f, outY = 0.65f, outZ = -0.75f), spec.glassColor)
         }
-        c.addTrim(MeshBuilder.createSmoothGrid(rearGrid, outX = 0f, outY = 0.65f, outZ = -0.75f), spec.glassColor)
 
         // 3. Left & Right Recessed Side Glass (strictly enclosed inside windshield/rear/roof bounds)
         val zRearGlassStart = spec.zRearBot + 0.055f
@@ -174,16 +177,25 @@ object CabinBuilder {
             c.addTrim(MeshBuilder.createSmoothGrid(sGrid, outX = side, outY = 0.25f, outZ = 0f), spec.glassColor)
         }
 
-        // 4. Opaque Dark Cabin Backing Core (strictly inset by 0.065m so zero see-through & zero poking)
-        val innerLen = max(0.4f, (spec.zFrontTop - spec.zRearTop) + 0.16f)
-        val innerW = max(0.5f, (min(spec.wFrontTop, spec.wRearTop) - 0.065f) * 2f)
-        val innerH = max(0.24f, (spec.midRoofY - max(spec.yFrontBot, spec.yRearBot)) * 0.78f)
-        c.addTrim(
-            MeshBuilder.createBox(innerW, innerH, innerLen),
-            0xFF0B111C.toInt(),
-            ty = max(spec.yFrontBot, spec.yRearBot) + innerH * 0.5f - 0.02f,
-            tz = (spec.zFrontTop + spec.zRearTop) * 0.5f
-        )
+        // 4. Contoured Trapezoidal Dark Cabin Backing Core (strictly inset inside sloped A/C glass & roof!)
+        val innerBotY = min(spec.yFrontBot, spec.yRearBot) - 0.05f
+        val innerTopY = min(spec.yFrontTop, spec.yRearTop) - 0.055f
+        val innerRearBotZ = if (includeRearGlass) (spec.zRearBot + 0.11f) else (spec.midRoofZ - 0.08f)
+        val innerRearTopZ = if (includeRearGlass) (spec.zRearTop + 0.075f) else (spec.midRoofZ - 0.12f)
+        val innerFrontBotZ = spec.zFrontBot - 0.11f
+        val innerFrontTopZ = spec.zFrontTop - 0.075f
+        val innerBotW = ((min(spec.wFrontBot, spec.wRearBot) - 0.085f) * 2f).coerceAtLeast(0.45f)
+        val innerTopW = ((min(spec.wFrontTop, spec.wRearTop) - 0.085f) * 2f).coerceAtLeast(0.36f)
+        val taperX = (1f - (innerTopW / innerBotW)).coerceIn(0f, 0.35f)
+        if (innerFrontTopZ > innerRearTopZ + 0.08f && innerFrontBotZ > innerRearBotZ + 0.08f && innerTopY > innerBotY + 0.06f) {
+            val linerPoly = listOf(
+                innerFrontBotZ to innerBotY,
+                innerFrontTopZ to innerTopY,
+                innerRearTopZ to innerTopY,
+                innerRearBotZ to innerBotY
+            )
+            c.addTrim(MeshBuilder.createExtrudedProfile(linerPoly, innerBotW, bevel = 0f, topTaperX = taperX), 0xFF0B111C.toInt())
+        }
 
         // 5. Painted Arched Roof Panel + Crisp Sheet-Metal Thickness Rim
         val roofZs = floatArrayOf(

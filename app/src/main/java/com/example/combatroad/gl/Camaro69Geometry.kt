@@ -99,10 +99,16 @@ object Camaro69Geometry {
         addTrim(MeshBuilder.createBox(0.54f, 0.048f, 0.06f), grilleDark, ty = 0.895f, tz = 0.645f)
         addTrim(MeshBuilder.createBox(1.36f, 0.025f, 0.14f), grilleDark, ty = 0.865f, tz = 0.60f)
 
-        // 2. Inner Underbody Tub + Front/Rear Bulkheads + Dark Wheelhouse Arch Liners (zero see-through gaps!)
-        addTrim(MeshBuilder.createBox(1.66f, 0.54f, 4.38f), wheelWellDark, ty = 0.48f, tz = -0.02f)
-        addTrim(MeshBuilder.createBox(1.70f, 0.46f, 0.14f), wheelWellDark, ty = 0.47f, tz = 2.12f)
-        addTrim(MeshBuilder.createBox(1.70f, 0.46f, 0.14f), wheelWellDark, ty = 0.47f, tz = -2.12f)
+        // 2. Sloped Underbody Tub + Dark Wheelhouse Arch Liners (inset behind V-nose and tail panel)
+        addTrim(
+            MeshBuilder.createSlopedUnderbodyTub(
+                width = 1.60f, yBottom = 0.25f,
+                zRear = -2.06f, yRearTop = 0.69f, zRearTop = -1.28f,
+                yBeltMid = 0.76f, zCowl = 0.62f, yCowlTop = 0.76f,
+                zFront = 2.04f, yFrontTop = 0.60f, topTaperX = 0.14f
+            ),
+            wheelWellDark
+        )
         for (side in floatArrayOf(-1f, 1f)) {
             for (wz in floatArrayOf(FRONT_AXLE_Z, REAR_AXLE_Z)) {
                 addTrim(

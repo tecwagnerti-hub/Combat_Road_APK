@@ -920,6 +920,34 @@ object MeshBuilder {
         }
         return merge(bandMeshes)
     }
+
+    /**
+     * Builds a closed, zero-protrusion underbody tub that follows the sloped hood, cowl,
+     * rear deck/hatch, and curved nose/tail bounds rather than a tall rectangular box.
+     */
+    fun createSlopedUnderbodyTub(
+        width: Float,
+        yBottom: Float = 0.23f,
+        zRear: Float,
+        yRearTop: Float,
+        zRearTop: Float,
+        yBeltMid: Float,
+        zCowl: Float,
+        yCowlTop: Float,
+        zFront: Float,
+        yFrontTop: Float,
+        topTaperX: Float = 0.14f
+    ): MeshData {
+        val poly = listOf(
+            zFront to yBottom,
+            zFront to yFrontTop,
+            zCowl to yCowlTop,
+            zRearTop to yRearTop,
+            zRear to yRearTop,
+            zRear to yBottom
+        )
+        return createExtrudedProfile(poly, width, bevel = 0f, topTaperX = topTaperX)
+    }
 }
 
 class CarMeshCollector(
@@ -934,7 +962,9 @@ class CarMeshCollector(
     private val defaultChrome: Int = 0xFFD8E2EC.toInt(),
     private val defaultHead: Int = 0xFFFFF8DC.toInt(),
     private val defaultTail: Int = 0xFFEF4444.toInt(),
-    private val defaultAmber: Int = 0xFFF59E0B.toInt()
+    private val defaultAmber: Int = 0xFFF59E0B.toInt(),
+    private val tintedGlassParts: MutableList<MeshData> = mutableListOf(),
+    private val defaultGlass: Int = 0xFF132032.toInt()
 ) {
     fun addBody(m: MeshData, col: Int = defaultBody, tx: Float = 0f, ty: Float = 0f, tz: Float = 0f, rx: Float = 0f, ry: Float = 0f, rz: Float = 0f) {
         bodyParts.add(MeshBuilder.colorize(MeshBuilder.transformMesh(m, tx, ty, tz, rx, ry, rz), col))
@@ -958,5 +988,9 @@ class CarMeshCollector(
 
     fun addAmber(m: MeshData, col: Int = defaultAmber, tx: Float = 0f, ty: Float = 0f, tz: Float = 0f, rx: Float = 0f, ry: Float = 0f, rz: Float = 0f) {
         amberParts.add(MeshBuilder.colorize(MeshBuilder.transformMesh(m, tx, ty, tz, rx, ry, rz), col))
+    }
+
+    fun addGlass(m: MeshData, col: Int = defaultGlass, tx: Float = 0f, ty: Float = 0f, tz: Float = 0f, rx: Float = 0f, ry: Float = 0f, rz: Float = 0f) {
+        tintedGlassParts.add(MeshBuilder.colorize(MeshBuilder.transformMesh(m, tx, ty, tz, rx, ry, rz), col))
     }
 }

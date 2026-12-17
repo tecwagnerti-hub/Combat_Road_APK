@@ -52,10 +52,16 @@ object Impala64Geometry {
 
         val c = CarMeshCollector(bodyParts, trimParts, headParts, tailParts, chromeParts, amberParts, p, darkTrim, chrome)
 
-        // 1. Long Underbody Tub + Front/Rear Bulkheads + Wheelhouse Liners
-        c.addTrim(MeshBuilder.createBox(1.68f, 0.50f, 4.62f), wheelWellDark, ty = 0.44f, tz = 0.0f)
-        c.addTrim(MeshBuilder.createBox(1.74f, 0.44f, 0.14f), wheelWellDark, ty = 0.45f, tz = 2.28f)
-        c.addTrim(MeshBuilder.createBox(1.74f, 0.44f, 0.14f), wheelWellDark, ty = 0.45f, tz = -2.28f)
+        // 1. Sloped Underbody Tub + Wheelhouse Liners (strictly inset inside front/rear coves)
+        c.addTrim(
+            MeshBuilder.createSlopedUnderbodyTub(
+                width = 1.62f, yBottom = 0.26f,
+                zRear = -2.22f, yRearTop = 0.68f, zRearTop = -1.26f,
+                yBeltMid = 0.75f, zCowl = 0.76f, yCowlTop = 0.76f,
+                zFront = 2.22f, yFrontTop = 0.66f, topTaperX = 0.12f
+            ),
+            wheelWellDark
+        )
         for (side in floatArrayOf(-1f, 1f)) {
             for (wz in floatArrayOf(FRONT_AXLE_Z, REAR_AXLE_Z)) {
                 c.addTrim(

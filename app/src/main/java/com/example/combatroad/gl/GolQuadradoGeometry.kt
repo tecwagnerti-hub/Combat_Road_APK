@@ -58,10 +58,16 @@ object GolQuadradoGeometry {
 
         val c = CarMeshCollector(bodyParts, trimParts, headParts, tailParts, chromeParts, amberParts, p, darkTrim, chrome)
 
-        // 1. Boxy Underbody Tub + Closed Wheelhouse Liners + Front/Rear Bulkheads (zero see-through gaps)
-        c.addTrim(MeshBuilder.createBox(1.54f, 0.52f, 3.66f), wheelWellDark, ty = 0.48f, tz = 0.0f)
-        c.addTrim(MeshBuilder.createBox(1.48f, 0.44f, 0.12f), wheelWellDark, ty = 0.48f, tz = 1.80f)
-        c.addTrim(MeshBuilder.createBox(1.48f, 0.46f, 0.12f), wheelWellDark, ty = 0.52f, tz = -1.80f)
+        // 1. Sloped Underbody Tub + Closed Wheelhouse Liners (zero protruding black slabs)
+        c.addTrim(
+            MeshBuilder.createSlopedUnderbodyTub(
+                width = 1.46f, yBottom = 0.28f,
+                zRear = -1.74f, yRearTop = 0.82f, zRearTop = -1.45f,
+                yBeltMid = 0.81f, zCowl = 0.73f, yCowlTop = 0.81f,
+                zFront = 1.76f, yFrontTop = 0.67f, topTaperX = 0.12f
+            ),
+            wheelWellDark
+        )
         for (side in floatArrayOf(-1f, 1f)) {
             for (wz in floatArrayOf(FRONT_AXLE_Z, REAR_AXLE_Z)) {
                 c.addTrim(

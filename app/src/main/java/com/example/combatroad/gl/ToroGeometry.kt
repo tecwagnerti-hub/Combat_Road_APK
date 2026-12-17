@@ -52,10 +52,16 @@ object ToroGeometry {
 
         val c = CarMeshCollector(bodyParts, trimParts, headParts, tailParts, chromeParts, amberParts, p, darkTrim, chrome)
 
-        // 1. Rugged SUV Underbody Tub + Front/Rear Bulkheads + Wheelhouse Arch Liners
-        c.addTrim(MeshBuilder.createBox(1.74f, 0.62f, 4.42f), wheelWellDark, ty = 0.57f, tz = 0.0f)
-        c.addTrim(MeshBuilder.createBox(1.76f, 0.54f, 0.14f), wheelWellDark, ty = 0.58f, tz = 2.15f)
-        c.addTrim(MeshBuilder.createBox(1.76f, 0.54f, 0.14f), wheelWellDark, ty = 0.58f, tz = -2.15f)
+        // 1. Sloped SUV Underbody Tub + Wheelhouse Arch Liners (zero protruding corners)
+        c.addTrim(
+            MeshBuilder.createSlopedUnderbodyTub(
+                width = 1.64f, yBottom = 0.34f,
+                zRear = -2.08f, yRearTop = 1.00f, zRearTop = -0.60f,
+                yBeltMid = 1.00f, zCowl = 0.96f, yCowlTop = 1.00f,
+                zFront = 2.08f, yFrontTop = 0.84f, topTaperX = 0.14f
+            ),
+            wheelWellDark
+        )
         for (side in floatArrayOf(-1f, 1f)) {
             for (wz in floatArrayOf(FRONT_AXLE_Z, REAR_AXLE_Z)) {
                 c.addTrim(
